@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse | HR Analytics Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script src="/static/js/chart.umd.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ===== Live ticker strip (signature element) ===== -->
+<div class="ticker-bar">
+  <div class="ticker-label">
+    <span class="dot-live"></span> LIVE PULSE
+  </div>
+  <div class="ticker-track-wrap">
+    <div class="ticker-track" id="tickerTrack">Loading live feed…</div>
+  </div>
+  <div class="ticker-clock" id="tickerClock">--:--:--</div>
+</div>
+
+<div class="shell">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div class="brand-text">
+        <div class="brand-title">Pulse</div>
+        <div class="brand-sub">HR Command Center</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-section="overview"><span class="nav-ix">01</span>Overview</button>
+      <button class="nav-item" data-section="attrition"><span class="nav-ix">02</span>Attrition</button>
+      <button class="nav-item" data-section="diversity"><span class="nav-ix">03</span>Diversity &amp; Inclusion</button>
+      <button class="nav-item" data-section="performance"><span class="nav-ix">04</span>Performance</button>
+      <button class="nav-item" data-section="compensation"><span class="nav-ix">05</span>Compensation</button>
+      <button class="nav-item" data-section="recruitment"><span class="nav-ix">06</span>Recruitment</button>
+      <button class="nav-item" data-section="employees"><span class="nav-ix">07</span>Employee Directory</button>
+      <button class="nav-item" data-section="livemonitor"><span class="nav-ix">08</span>Live Monitor</button>
+    </nav>
+
+    <div class="sidebar-filters">
+      <div class="filter-title">Filters</div>
+      <label>Department
+        <select id="f-department"><option value="all">All Departments</option>
+          {% for d in departments %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Location
+        <select id="f-location"><option value="all">All Locations</option>
+          {% for l in locations %}<option value="{{ l }}">{{ l }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Gender
+        <select id="f-gender"><option value="all">All</option>
+          <option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
+        </select>
+      </label>
+      <button class="btn-reset" id="btnReset">Reset filters</button>
+    </div>
+
+    <div class="sidebar-foot">Dataset snapshot: {{ generated_at }}</div>
+  </aside>
+
+  <!-- ===== Main content ===== -->
+  <main class="main">
+
+    <!-- ---------- OVERVIEW ---------- -->
+    <section class="section active" id="sec-overview">
+      <header class="section-head">
+        <div>
+          <div class="eyebrow">Workforce Health</div>
+          <h1>Overview</h1>
+        </div>
+        <button class="btn-export" onclick="exportCSV()">Export CSV ⭳</button>
+      </header>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Headcount &amp; Attrition Trend (24 months)</h3></div>
+          <div class="chart-box" style="height:260px"><canvas id="chartTrendHeadcount"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Engagement vs Satisfaction Trend</h3></div>
+          <div class="chart-box" style="height:260px"><canvas id="chartTrendEngagement"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Gender Distribution</h3></div>
+          <div class="chart-box" style="height:240px"><canvas id="chartGenderDonut"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Hires vs Exits (24 months)</h3></div>
+          <div class="chart-box" style="height:240px"><canvas id="chartHiresExits"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- ATTRITION ---------- -->
+    <section class="section" id="sec-attrition">
+      <header class="section-head">
+        <div><div class="eyebrow">Retention Risk</div><h1>Attrition Analysis</h1></div>
+      </header>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Attrition Rate by Department</h3></div><div class="chart-box" style="height:260px"><canvas id="chartAttrDept"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Exit Reasons</h3></div><div class="chart-box" style="height:260px"><canvas id="chartAttrReason"></canvas></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Attrition by Age Group</h3></div><div class="chart-box" style="height:240px"><canvas id="chartAttrAge"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Attrition by Tenure</h3></div><div class="chart-box" style="height:240px"><canvas id="chartAttrTenure"></canvas></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Predicted High-Risk Employees (Top 25)</h3><span class="tag">Heuristic risk model</span></div>
+        <div class="table-wrap"><table id="tblRisk"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ---------- DIVERSITY ---------- -->
+    <section class="section" id="sec-diversity">
+      <header class="section-head"><div><div class="eyebrow">People, Broadly</div><h1>Diversity &amp; Inclusion</h1></div></header>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Gender Mix by Department</h3></div><div class="chart-box" style="height:270px"><canvas id="chartGenderDept"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Age Distribution</h3></div><div class="chart-box" style="height:270px"><canvas id="chartAgeDist"></canvas></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Education Levels</h3></div><div class="chart-box" style="height:240px"><canvas id="chartEducation"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Avg Pay by Gender &amp; Department (Pay Gap Watch)</h3></div><div class="chart-box" style="height:240px"><canvas id="chartPayGap"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- ---------- PERFORMANCE ---------- -->
+    <section class="section" id="sec-performance">
+      <header class="section-head"><div><div class="eyebrow">Output &amp; Growth</div><h1>Performance</h1></div></header>
+
+      <div class="kpi-grid" id="perfKpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Performance Rating Distribution</h3></div><div class="chart-box" style="height:250px"><canvas id="chartPerfDist"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Avg Rating by Department</h3></div><div class="chart-box" style="height:250px"><canvas id="chartPerfDept"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Top Performers</h3></div>
+        <div class="table-wrap"><table id="tblTopPerf"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ---------- COMPENSATION ---------- -->
+    <section class="section" id="sec-compensation">
+      <header class="section-head"><div><div class="eyebrow">Pay Equity</div><h1>Compensation</h1></div></header>
+
+      <div class="kpi-grid" id="compKpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Avg Salary by Department (₹)</h3></div><div class="chart-box" style="height:260px"><canvas id="chartSalaryDept"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Salary Band Distribution</h3></div><div class="chart-box" style="height:260px"><canvas id="chartSalaryBands"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Top Paid Roles</h3></div>
+        <div class="table-wrap"><table id="tblTopRoles"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ---------- RECRUITMENT ---------- -->
+    <section class="section" id="sec-recruitment">
+      <header class="section-head"><div><div class="eyebrow">Pipeline</div><h1>Recruitment</h1></div></header>
+
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Hiring Funnel</h3></div><div class="chart-box" style="height:260px"><canvas id="chartFunnel"></canvas></div></div>
+        <div class="card"><div class="card-head"><h3>Applications by Source</h3></div><div class="chart-box" style="height:260px"><canvas id="chartSource"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Open Requisitions by Department</h3></div>
+        <div class="table-wrap"><table id="tblReqs"><thead></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ---------- EMPLOYEE DIRECTORY ---------- -->
+    <section class="section" id="sec-employees">
+      <header class="section-head">
+        <div><div class="eyebrow">Search &amp; Explore</div><h1>Employee Directory</h1></div>
+        <button class="btn-export" onclick="exportCSV()">Export CSV ⭳</button>
+      </header>
+
+      <div class="dir-controls">
+        <input type="text" id="empSearch" placeholder="Search by name, ID, or role…">
+        <select id="empStatus">
+          <option value="active">Active only</option>
+          <option value="all">All</option>
+          <option value="exited">Exited only</option>
+        </select>
+        <select id="empSort">
+          <option value="employee_id">Sort: Employee ID</option>
+          <option value="name">Sort: Name</option>
+          <option value="salary">Sort: Salary</option>
+          <option value="tenure_years">Sort: Tenure</option>
+          <option value="attrition_risk">Sort: Attrition Risk</option>
+          <option value="performance_rating">Sort: Performance</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap"><table id="tblEmployees"><thead></thead><tbody></tbody></table></div>
+        <div class="pager">
+          <button id="pagerPrev">&larr; Prev</button>
+          <span id="pagerInfo">Page 1</span>
+          <button id="pagerNext">Next &rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- LIVE MONITOR ---------- -->
+    <section class="section" id="sec-livemonitor">
+      <header class="section-head"><div><div class="eyebrow">Right Now</div><h1>Live Monitor</h1></div></header>
+
+      <div class="kpi-grid" id="liveKpiGrid"></div>
+
+      <div class="card">
+        <div class="card-head"><h3>Live Activity Feed</h3><span class="tag">updates every 3s</span></div>
+        <div class="feed" id="liveFeed"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="/static/js/dashboard.js"></script>
+</body>
+</html>
